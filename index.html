@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Typing Speed Test</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1>Typing Speed Test</h1>
+    </header>
+
+    <section class="stats" aria-label="Typing statistics">
+      <div class="stat">
+        <span class="label">Time</span>
+        <span class="value" id="time">60s</span>
+      </div>
+      <span class="dot" aria-hidden="true">•</span>
+      <div class="stat">
+        <span class="label">WPM</span>
+        <span class="value" id="wpm">0</span>
+      </div>
+      <span class="dot" aria-hidden="true">•</span>
+      <div class="stat">
+        <span class="label">Accuracy</span>
+        <span class="value" id="accuracy">100%</span>
+      </div>
+      <span class="dot" aria-hidden="true">•</span>
+      <div class="stat">
+        <span class="label">Mistakes</span>
+        <span class="value" id="mistakes">0</span>
+      </div>
+    </section>
+
+    <section class="test-area">
+      <p id="text-display" class="text-display" aria-live="polite"></p>
+      <label for="typing-input" class="visually-hidden">Type the sentence shown above</label>
+      <textarea
+        id="typing-input"
+        class="typing-input"
+        rows="3"
+        placeholder="Start typing here to begin the timer..."
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+      ></textarea>
+    </section>
+
+    <footer class="actions">
+      <p id="result" class="result" aria-live="polite"></p>
+      <button id="restart-btn" class="restart-btn" type="button">Restart</button>
+    </footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

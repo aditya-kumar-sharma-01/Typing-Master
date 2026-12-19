@@ -1,0 +1,119 @@
+// Practice sentences (tech & programming topics)
+const sentences = [
+  "Clean code reads like well written prose and is easy for any developer to maintain.",
+  "Always break a complex problem into smaller functions before writing your solution.",
+  "Version control lets teams track changes safely and work on features without conflict.",
+  "Good variable names explain what data holds so comments can explain why it matters.",
+  "Practice building small projects every day to strengthen your core programming skills."
+];
+
+const TOTAL_TIME = 60;
+const textDisplay = document.getElementById("text-display");
+const typingInput = document.getElementById("typing-input");
+const timeEl = document.getElementById("time");
+const wpmEl = document.getElementById("wpm");
+const accuracyEl = document.getElementById("accuracy");
+const mistakesEl = document.getElementById("mistakes");
+const resultEl = document.getElementById("result");
+const restartBtn = document.getElementById("restart-btn");
+
+let currentIndex = -1, timeLeft = TOTAL_TIME, timerId = null;
+let correctChars = 0, totalTypedChars = 0, mistakes = 0;
+
+// Picks a fresh sentence and renders each character as its own <span>
+function loadNewText() {
+  let nextIndex = Math.floor(Math.random() * sentences.length);
+  if (nextIndex === currentIndex) nextIndex = (nextIndex + 1) % sentences.length;
+  currentIndex = nextIndex;
+
+  const sentence = sentences[currentIndex];
+  typingInput.maxLength = sentence.length;
+  textDisplay.replaceChildren(); // Clears previous spans safely (no innerHTML)
+
+  for (let i = 0; i < sentence.length; i++) {
+    const span = document.createElement("span");
+    span.textContent = sentence[i];
+    if (i === 0) span.className = "current";
+    textDisplay.appendChild(span);
+  }
+}
+
+// Calculates and displays live Time, WPM, Accuracy, and Mistakes
+function updateStats() {
+  const elapsedSeconds = TOTAL_TIME - timeLeft;
+  // WPM = (correctChars / 5) / (elapsedSeconds / 60); 0 if no second has passed yet
+  const wpm = elapsedSeconds === 0 ? 0 : Math.round((correctChars / 5) / (elapsedSeconds / 60));
+  // Accuracy = (correctChars / totalTypedChars) * 100; 100 if nothing typed yet
+  const accuracy = totalTypedChars === 0 ? 100 : Math.round((correctChars / totalTypedChars) * 100);
+
+  timeEl.textContent = `${timeLeft}s`;
+  wpmEl.textContent = wpm;
+  accuracyEl.textContent = `${accuracy}%`;
+  mistakesEl.textContent = mistakes;
+}
+
+// Starts a 1-second countdown on the first keystroke and stops at 0
+function startTimer() {
+  if (timerId !== null) return;
+  timerId = setInterval(() => {
+    timeLeft--;
+    updateStats();
+    if (timeLeft <= 0) {
+      clearInterval(timerId); // Stop interval at 0 so the timer cannot go negative
+      timerId = null;
+      typingInput.disabled = true;
+      const word = mistakes === 1 ? "mistake" : "mistakes";
+      resultEl.textContent = `Time's up — ${wpmEl.textContent} WPM, ${accuracyEl.textContent} accuracy, ${mistakes} ${word}.`;
+    }
+  }, 1000);
+}
+
+// Highlights every character live and stops when the sentence is complete
+function handleTyping() {
+  const typed = typingInput.value;
+  if (typed.length > 0 && timerId === null) startTimer();
+
+  const spans = textDisplay.querySelectorAll("span");
+  correctChars = 0;
+  mistakes = 0;
+  totalTypedChars = typed.length;
+
+  spans.forEach((span, i) => {
+    span.className = "";
+    if (i < typed.length) {
+      const isMatch = typed[i] === span.textContent;
+      span.className = isMatch ? "correct" : "incorrect";
+      if (isMatch) correctChars++; else mistakes++;
+    } else if (i === typed.length) {
+      span.className = "current";
+    }
+  });
+
+  updateStats();
+
+  if (typed.length === spans.length) {
+    clearInterval(timerId); // Stop interval immediately when the full sentence is typed
+    timerId = null;
+    typingInput.disabled = true;
+    const word = mistakes === 1 ? "mistake" : "mistakes";
+    resultEl.textContent = `Done — ${wpmEl.textContent} WPM, ${accuracyEl.textContent} accuracy, ${mistakes} ${word}.`;
+  }
+}
+
+// Clears any running timer first (prevents duplicate timers), resets state, and loads new text
+function restartTest() {
+  clearInterval(timerId);
+  timerId = null;
+  timeLeft = TOTAL_TIME;
+  correctChars = totalTypedChars = mistakes = 0;
+  typingInput.value = "";
+  typingInput.disabled = false;
+  resultEl.textContent = "";
+  loadNewText();
+  updateStats();
+  typingInput.focus();
+}
+
+typingInput.addEventListener("input", handleTyping);
+restartBtn.addEventListener("click", restartTest);
+loadNewText(); // Initialize first sentence on page load
