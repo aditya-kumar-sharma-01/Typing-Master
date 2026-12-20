@@ -194,6 +194,12 @@ body {
   min-height: 1.5em;
 }
 
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .restart-btn {
   font-family: inherit;
   font-size: 0.9rem;

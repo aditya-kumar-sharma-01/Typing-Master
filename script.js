@@ -27,9 +27,11 @@ const mistakesEl = document.getElementById("mistakes");
 const resultEl = document.getElementById("result");
 const restartBtn = document.getElementById("restart-btn");
 const themeBtn = document.getElementById("theme-toggle");
+const soundBtn = document.getElementById("sound-toggle");
 
 let currentIndex = -1, timeLeft = TOTAL_TIME, timerId = null;
-let correctChars = 0, totalTypedChars = 0, mistakes = 0;
+let correctChars = 0, totalTypedChars = 0, mistakes = 0, prevLength = 0;
+let audioCtx = null, soundEnabled = true;
 
 // Picks a fresh sentence and renders each character as its own <span>
 function loadNewText() {
@@ -79,12 +81,38 @@ function startTimer() {
   }, 1000);
 }
 
+// Plays a subtle free key-click sound using the browser's built-in Web Audio API
+function playKeySound(isCorrect) {
+  if (!soundEnabled) return;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  if (!audioCtx) audioCtx = new AudioCtx();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = isCorrect ? "triangle" : "sine";
+  osc.frequency.value = isCorrect ? 520 : 180; // Soft click for correct, lower tap for wrong
+  gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.04);
+}
+
 // Highlights every character live and stops when the sentence is complete
 function handleTyping() {
   const typed = typingInput.value;
   if (typed.length > 0 && timerId === null) startTimer();
 
   const spans = textDisplay.querySelectorAll("span");
+  if (typed.length > prevLength && typed.length <= spans.length) {
+    const lastIdx = typed.length - 1;
+    playKeySound(typed[lastIdx] === spans[lastIdx].textContent);
+  }
+  prevLength = typed.length;
   correctChars = 0;
   mistakes = 0;
   totalTypedChars = typed.length;
@@ -116,7 +144,7 @@ function restartTest() {
   clearInterval(timerId);
   timerId = null;
   timeLeft = TOTAL_TIME;
-  correctChars = totalTypedChars = mistakes = 0;
+  correctChars = totalTypedChars = mistakes = prevLength = 0;
   typingInput.value = "";
   typingInput.disabled = false;
   resultEl.textContent = "";
@@ -140,6 +168,14 @@ if (localStorage.getItem("theme") === "dark") {
   themeBtn.setAttribute("aria-label", "Switch to light theme");
 }
 
+// Turns typing sound effects on or off
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  soundBtn.textContent = soundEnabled ? "Sound: On" : "Sound: Off";
+  soundBtn.setAttribute("aria-pressed", String(soundEnabled));
+}
+
+soundBtn.addEventListener("click", toggleSound);
 themeBtn.addEventListener("click", toggleTheme);
 typingInput.addEventListener("input", handleTyping);
 restartBtn.addEventListener("click", restartTest);
