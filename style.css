@@ -53,29 +53,59 @@ body {
   padding: 24px 16px;
 }
 
-/* Minimal classic top-right theme toggle */
+/* Minimal classic icon button (used for theme and sound toggles) */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  color: var(--text);
+  background-color: transparent;
+  border: 1px solid var(--btn-border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background-color: var(--btn-hover);
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.icon {
+  display: block;
+}
+
+/* Show moon in light mode, sun in dark mode */
+.icon-sun,
+body.dark .icon-moon {
+  display: none;
+}
+
+body.dark .icon-sun {
+  display: block;
+}
+
+/* Show speaker when sound is on, muted icon when off */
+.icon-sound-off,
+.muted .icon-sound-on {
+  display: none;
+}
+
+.muted .icon-sound-off {
+  display: block;
+}
+
+/* Top-right placement for theme toggle */
 .theme-btn {
   position: fixed;
   top: 18px;
   right: 20px;
-  font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--text);
   background-color: var(--bg);
-  border: 1px solid var(--btn-border);
-  border-radius: 6px;
-  padding: 6px 14px;
-  cursor: pointer;
-}
-
-.theme-btn:hover {
-  background-color: var(--btn-hover);
-}
-
-.theme-btn:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
 }
 
 .container {
@@ -197,6 +227,7 @@ body {
 .button-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
 }
 
@@ -241,8 +272,8 @@ body {
   .theme-btn {
     top: 12px;
     right: 12px;
-    font-size: 0.8rem;
-    padding: 5px 12px;
+    width: 34px;
+    height: 34px;
   }
 
   .header h1 {

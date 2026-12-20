@@ -156,7 +156,6 @@ function restartTest() {
 // Switches between Light and Dark (#272822) themes and remembers the choice
 function toggleTheme() {
   const isDark = document.body.classList.toggle("dark");
-  themeBtn.textContent = isDark ? "Light" : "Dark";
   themeBtn.setAttribute("aria-label", isDark ? "Switch to light theme" : "Switch to dark theme");
   localStorage.setItem("theme", isDark ? "dark" : "light");
 }
@@ -164,15 +163,15 @@ function toggleTheme() {
 // Apply saved theme on page load
 if (localStorage.getItem("theme") === "dark") {
   document.body.classList.add("dark");
-  themeBtn.textContent = "Light";
   themeBtn.setAttribute("aria-label", "Switch to light theme");
 }
 
 // Turns typing sound effects on or off
 function toggleSound() {
   soundEnabled = !soundEnabled;
-  soundBtn.textContent = soundEnabled ? "Sound: On" : "Sound: Off";
+  soundBtn.classList.toggle("muted", !soundEnabled);
   soundBtn.setAttribute("aria-pressed", String(soundEnabled));
+  soundBtn.setAttribute("aria-label", soundEnabled ? "Mute typing sound" : "Unmute typing sound");
 }
 
 soundBtn.addEventListener("click", toggleSound);
