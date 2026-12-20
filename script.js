@@ -30,8 +30,8 @@ const themeBtn = document.getElementById("theme-toggle");
 const soundBtn = document.getElementById("sound-toggle");
 
 let currentIndex = -1, timeLeft = TOTAL_TIME, timerId = null;
-let correctChars = 0, totalTypedChars = 0, mistakes = 0, prevLength = 0;
-let audioCtx = null, soundEnabled = true;
+let correctChars = 0, totalTypedChars = 0, mistakes = 0;
+let audioCtx = null, noiseBuffer = null, soundEnabled = true;
 
 // Picks a fresh sentence and renders each character as its own <span>
 function loadNewText() {
@@ -40,7 +40,7 @@ function loadNewText() {
   currentIndex = nextIndex;
 
   const sentence = sentences[currentIndex];
-  typingInput.maxLength = sentence.length;
+  typingInput.removeAttribute("maxlength"); // Allow extra typos without cutting off later words
   textDisplay.replaceChildren(); // Clears previous spans safely (no innerHTML)
 
   for (let i = 0; i < sentence.length; i++) {
@@ -81,56 +81,122 @@ function startTimer() {
   }, 1000);
 }
 
-// Plays a subtle free key-click sound using the browser's built-in Web Audio API
-function playKeySound(isCorrect) {
+// Plays a realistic mechanical key click (short filtered noise + subtle body thock)
+function playKeySound(key) {
   if (!soundEnabled) return;
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
-  if (!audioCtx) audioCtx = new AudioCtx();
+  if (!audioCtx) {
+    audioCtx = new AudioCtx();
+    // Create a tiny 30ms white-noise buffer once for the crisp keycap click
+    noiseBuffer = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.03), audioCtx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
   if (audioCtx.state === "suspended") audioCtx.resume();
 
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = isCorrect ? "triangle" : "sine";
-  osc.frequency.value = isCorrect ? 520 : 180; // Soft click for correct, lower tap for wrong
-  gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+  const now = audioCtx.currentTime;
+  const pitchShift = 0.94 + Math.random() * 0.12; // Slight natural variation per keypress
+  const isSpace = key === " ";
+  const isBack = key === "Backspace";
 
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start();
-  osc.stop(audioCtx.currentTime + 0.04);
+  // 1. Crisp click burst (bandpass-filtered noise)
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = noiseBuffer;
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = (isSpace ? 1200 : isBack ? 1500 : 2200) * pitchShift;
+  filter.Q.value = 1.4;
+  const clickGain = audioCtx.createGain();
+  clickGain.gain.setValueAtTime(0.18, now);
+  clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+  noise.connect(filter).connect(clickGain).connect(audioCtx.destination);
+  noise.start(now);
+
+  // 2. Soft low "thock" when the key bottoms out
+  const thock = audioCtx.createOscillator();
+  thock.type = "triangle";
+  thock.frequency.setValueAtTime((isSpace ? 115 : isBack ? 140 : 175) * pitchShift, now);
+  thock.frequency.exponentialRampToValueAtTime(55, now + 0.028);
+  const thockGain = audioCtx.createGain();
+  thockGain.gain.setValueAtTime(0.12, now);
+  thockGain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+  thock.connect(thockGain).connect(audioCtx.destination);
+  thock.start(now);
+  thock.stop(now + 0.032);
 }
 
-// Highlights every character live and stops when the sentence is complete
+// Plays key sound immediately on keydown so audio feels 100% synced with fingers
+function handleKeydown(event) {
+  if (event.repeat || typingInput.disabled) return;
+  if (event.key.length === 1 || event.key === "Backspace") {
+    playKeySound(event.key);
+  }
+}
+
+// Compares input word-by-word so one missed letter never turns the rest of the sentence red
 function handleTyping() {
   const typed = typingInput.value;
   if (typed.length > 0 && timerId === null) startTimer();
 
+  const targetWords = sentences[currentIndex].split(" ");
+  const typedWords = typed.length === 0 ? [""] : typed.trimStart().split(/\s+/);
   const spans = textDisplay.querySelectorAll("span");
-  if (typed.length > prevLength && typed.length <= spans.length) {
-    const lastIdx = typed.length - 1;
-    playKeySound(typed[lastIdx] === spans[lastIdx].textContent);
-  }
-  prevLength = typed.length;
+  spans.forEach((span) => { span.className = ""; });
+
   correctChars = 0;
   mistakes = 0;
-  totalTypedChars = typed.length;
+  totalTypedChars = 0;
 
-  spans.forEach((span, i) => {
-    span.className = "";
-    if (i < typed.length) {
-      const isMatch = typed[i] === span.textContent;
-      span.className = isMatch ? "correct" : "incorrect";
-      if (isMatch) correctChars++; else mistakes++;
-    } else if (i === typed.length) {
-      span.className = "current";
+  let spanIndex = 0;
+  for (let w = 0; w < targetWords.length; w++) {
+    const targetWord = targetWords[w];
+    const typedWord = w < typedWords.length ? typedWords[w] : "";
+    const isCurrentWord = w === typedWords.length - 1;
+    const isPastWord = w < typedWords.length - 1;
+
+    for (let c = 0; c < targetWord.length; c++) {
+      if (c < typedWord.length) {
+        const isMatch = typedWord[c] === targetWord[c];
+        spans[spanIndex].className = isMatch ? "correct" : "incorrect";
+        totalTypedChars++;
+        if (isMatch) correctChars++; else mistakes++;
+      } else if (isPastWord) {
+        spans[spanIndex].className = "incorrect"; // Skipped letter in a finished word
+        totalTypedChars++;
+        mistakes++;
+      } else if (isCurrentWord && c === typedWord.length) {
+        spans[spanIndex].className = "current";
+      }
+      spanIndex++;
     }
-  });
+
+    // Count extra letters typed beyond the word length as mistakes
+    if (typedWord.length > targetWord.length) {
+      const extra = typedWord.length - targetWord.length;
+      totalTypedChars += extra;
+      mistakes += extra;
+    }
+
+    // Handle the space character after every word except the last
+    if (w < targetWords.length - 1) {
+      if (isPastWord) {
+        spans[spanIndex].className = "correct";
+        totalTypedChars++;
+        correctChars++;
+      } else if (isCurrentWord && typedWord.length >= targetWord.length) {
+        spans[spanIndex].className = "current";
+      }
+      spanIndex++;
+    }
+  }
 
   updateStats();
 
-  if (typed.length === spans.length) {
+  // Finish cleanly once the last word is typed (or completed with trailing space)
+  const lastIdx = targetWords.length - 1;
+  const lastTyped = typedWords[lastIdx] || "";
+  if (typedWords.length > targetWords.length || (typedWords.length === targetWords.length && lastTyped.length >= targetWords[lastIdx].length)) {
     clearInterval(timerId); // Stop interval immediately when the full sentence is typed
     timerId = null;
     typingInput.disabled = true;
@@ -144,7 +210,7 @@ function restartTest() {
   clearInterval(timerId);
   timerId = null;
   timeLeft = TOTAL_TIME;
-  correctChars = totalTypedChars = mistakes = prevLength = 0;
+  correctChars = totalTypedChars = mistakes = 0;
   typingInput.value = "";
   typingInput.disabled = false;
   resultEl.textContent = "";
@@ -176,6 +242,7 @@ function toggleSound() {
 
 soundBtn.addEventListener("click", toggleSound);
 themeBtn.addEventListener("click", toggleTheme);
+typingInput.addEventListener("keydown", handleKeydown);
 typingInput.addEventListener("input", handleTyping);
 restartBtn.addEventListener("click", restartTest);
 loadNewText(); // Initialize first sentence on page load
