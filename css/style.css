@@ -1,3 +1,4 @@
+/* Light theme colors */
 :root {
   --bg: #f8f9fa;
   --text: #212529;
@@ -16,7 +17,7 @@
   --result: #495057;
 }
 
-/* Classic dark theme using #272822 background */
+/* Dark theme colors (#272822) */
 body.dark {
   --bg: #272822;
   --text: #f8f8f2;
@@ -53,7 +54,23 @@ body {
   padding: 24px 16px;
 }
 
-/* Minimal classic icon button (used for theme and sound toggles) */
+.container {
+  width: 100%;
+  max-width: 700px;
+}
+
+.header {
+  margin-bottom: 32px;
+}
+
+.header h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+/* Theme and sound icon buttons */
 .icon-btn {
   display: inline-flex;
   align-items: center;
@@ -90,7 +107,7 @@ body.dark .icon-sun {
   display: block;
 }
 
-/* Show speaker when sound is on, muted icon when off */
+/* Show muted icon when sound button has .muted class */
 .icon-sound-off,
 .muted .icon-sound-on {
   display: none;
@@ -100,7 +117,6 @@ body.dark .icon-sun {
   display: block;
 }
 
-/* Top-right placement for theme toggle */
 .theme-btn {
   position: fixed;
   top: 18px;
@@ -108,23 +124,7 @@ body.dark .icon-sun {
   background-color: var(--bg);
 }
 
-.container {
-  width: 100%;
-  max-width: 700px;
-}
-
-.header {
-  margin-bottom: 32px;
-}
-
-.header h1 {
-  font-size: 1.5rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--text);
-}
-
-/* Minimal inline stats bar */
+/* Stats bar */
 .stats {
   display: flex;
   flex-wrap: wrap;
@@ -156,7 +156,7 @@ body.dark .icon-sun {
   user-select: none;
 }
 
-/* Typing text area */
+/* Typing text and input */
 .test-area {
   margin-bottom: 28px;
 }
@@ -210,7 +210,7 @@ body.dark .icon-sun {
   cursor: not-allowed;
 }
 
-/* Bottom controls and calm completion summary */
+/* Result text and bottom buttons */
 .actions {
   display: flex;
   flex-direction: column;
@@ -252,7 +252,7 @@ body.dark .icon-sun {
   outline-offset: 2px;
 }
 
-/* Screen-reader only label */
+/* Hide label on screen but keep it for screen readers */
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -262,7 +262,7 @@ body.dark .icon-sun {
   white-space: nowrap;
 }
 
-/* Mobile adjustments */
+/* Mobile layout */
 @media (max-width: 520px) {
   body {
     align-items: flex-start;
