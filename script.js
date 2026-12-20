@@ -26,6 +26,7 @@ const accuracyEl = document.getElementById("accuracy");
 const mistakesEl = document.getElementById("mistakes");
 const resultEl = document.getElementById("result");
 const restartBtn = document.getElementById("restart-btn");
+const themeBtn = document.getElementById("theme-toggle");
 
 let currentIndex = -1, timeLeft = TOTAL_TIME, timerId = null;
 let correctChars = 0, totalTypedChars = 0, mistakes = 0;
@@ -124,6 +125,22 @@ function restartTest() {
   typingInput.focus();
 }
 
+// Switches between Light and Dark (#272822) themes and remembers the choice
+function toggleTheme() {
+  const isDark = document.body.classList.toggle("dark");
+  themeBtn.textContent = isDark ? "Light" : "Dark";
+  themeBtn.setAttribute("aria-label", isDark ? "Switch to light theme" : "Switch to dark theme");
+  localStorage.setItem("theme", isDark ? "dark" : "light");
+}
+
+// Apply saved theme on page load
+if (localStorage.getItem("theme") === "dark") {
+  document.body.classList.add("dark");
+  themeBtn.textContent = "Light";
+  themeBtn.setAttribute("aria-label", "Switch to light theme");
+}
+
+themeBtn.addEventListener("click", toggleTheme);
 typingInput.addEventListener("input", handleTyping);
 restartBtn.addEventListener("click", restartTest);
 loadNewText(); // Initialize first sentence on page load
